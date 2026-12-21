@@ -12,7 +12,6 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
-  RefreshCw,
   Search,
   Shield,
   ShieldCheck,
@@ -932,7 +931,7 @@ function AdminProfilePage() {
 }
 
 function AdminShell() {
-  const { authed, admin, toast, refreshOverview, loading } = useAdmin();
+  const { authed, admin, toast } = useAdmin();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1016,15 +1015,6 @@ function AdminShell() {
             <img src="/assets/inshift-logo.png" alt="Inshift" style={{ height: 54, width: 'auto', display: 'block' }} />
           </div>
           <div className="top-actions">
-            <button
-              className="icon-btn"
-              onClick={refreshOverview}
-              disabled={loading}
-              aria-label="Refresh live data"
-              title="Refresh live data"
-            >
-              <RefreshCw size={17} />
-            </button>
             <button className="top-avatar" onClick={() => navigate('/profile')} title="My profile">
               {initials}
             </button>
