@@ -388,29 +388,41 @@ function ClaimsWorkbenchPage() {
         ))}
       </div>
 
-      <div className="panel">
-        {visible.length === 0 ? (
+      {visible.length === 0 ? (
+        <div className="panel">
           <div className="empty-box">
             <div className="empty-box-icon"><CheckCircle2 size={24} /></div>
             <b>No claims in this queue</b>
             <p>Customer claims submitted in the Customer App appear here immediately.</p>
           </div>
-        ) : (
-          visible.map((c) => (
-            <div className="item-row" key={c.id}>
-              <div>
-                <b>{c.id}</b> · {c.type}
-                <div className="muted">{c.emirate} · {c.date} {c.assignedTo ? `· Assigned: ${c.assignedTo}` : ''}</div>
-                <div className="muted" style={{ fontSize: 12 }}>{c.description}</div>
+        </div>
+      ) : (
+        <div className="admin-list">
+          {visible.map((c) => (
+            <div className="admin-card" key={c.id}>
+              <div className="admin-card-head">
+                <div className="admin-card-title">
+                  <b>{c.type}</b>
+                  <small>{c.id}</small>
+                </div>
+                <div className="admin-card-right">
+                  <span className={`badge ${c.status === 'Settled' ? 'green' : 'amber'}`}>{c.status}</span>
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className={`badge ${c.status === 'Settled' ? 'green' : 'amber'}`}>{c.status}</span>
-                <button className="primary" onClick={() => setReviewClaim(c)}>Review</button>
+              <div className="admin-card-meta">
+                <div><span>Emirate</span><b>{c.emirate}</b></div>
+                <div><span>Submitted</span><b>{c.date}</b></div>
+                <div><span>Adjuster</span><b>{c.assignedTo || 'Unassigned'}</b></div>
+              </div>
+              {c.description && <div className="admin-card-desc">{c.description}</div>}
+              <div className="admin-card-foot">
+                <small className="muted">{c.policyId || 'Linked Policy'}</small>
+                <button className="primary" style={{ padding: '7px 14px' }} onClick={() => setReviewClaim(c)}>Review Claim</button>
               </div>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       {reviewClaim && <ClaimReviewModal claim={reviewClaim} onClose={() => setReviewClaim(null)} />}
     </>
@@ -441,35 +453,53 @@ function PoliciesAdminPage() {
         <input placeholder="Search policy ID, holder name, or product..." value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <div className="panel">
-        {filtered.length === 0 ? (
+      {filtered.length === 0 ? (
+        <div className="panel">
           <div className="empty-box">
             <div className="empty-box-icon"><ClipboardList size={24} /></div>
             <b>No policies found</b>
             <p>Policies purchased via the Customer or Broker portal appear here.</p>
           </div>
-        ) : (
-          filtered.map((p) => (
-            <div className="item-row" key={p.id}>
-              <div>
-                <b>{p.name}</b> · <small className="muted">{p.id}</small>
-                <div className="muted">{p.holderName} · {p.insuredItem} · {p.premium}</div>
-                {p.brokerId && <span className="badge blue">Broker: {p.brokerId}</span>}
+        </div>
+      ) : (
+        <div className="admin-list">
+          {filtered.map((p) => {
+            const stClass = p.status === 'Active' || p.status === 'Renewed' ? 'green' : p.status === 'Suspended' ? 'amber' : 'red';
+            return (
+              <div className="admin-card" key={p.id}>
+                <div className="admin-card-head">
+                  <div className="admin-card-title">
+                    <b>{p.name}</b>
+                    <small>{p.id}</small>
+                  </div>
+                  <div className="admin-card-right">
+                    <select
+                      className={`status-select ${stClass}`}
+                      value={p.status}
+                      onChange={(e) => updatePolicyStatus(p.id, e.target.value)}
+                    >
+                      <option>Active</option>
+                      <option>Renewed</option>
+                      <option>Suspended</option>
+                      <option>Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="admin-card-meta">
+                  <div><span>Policyholder</span><b>{p.holderName}</b></div>
+                  <div><span>Insured Asset</span><b>{p.insuredItem}</b></div>
+                  <div><span>Premium</span><b>{p.premium}</b></div>
+                </div>
+                {p.brokerId && (
+                  <div className="admin-card-foot">
+                    <span className="badge blue">Broker: {p.brokerId}</span>
+                  </div>
+                )}
               </div>
-              <select
-                style={{ width: 'auto' }}
-                value={p.status}
-                onChange={(e) => updatePolicyStatus(p.id, e.target.value)}
-              >
-                <option>Active</option>
-                <option>Renewed</option>
-                <option>Suspended</option>
-                <option>Cancelled</option>
-              </select>
-            </div>
-          ))
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -487,33 +517,47 @@ function CommissionsAdminPage() {
         </div>
       </div>
 
-      <div className="panel">
-        {commissions.length === 0 ? (
+      {commissions.length === 0 ? (
+        <div className="panel">
           <div className="empty-box">
             <div className="empty-box-icon"><BadgePercent size={24} /></div>
             <b>No broker commissions yet</b>
             <p>Commissions generated from broker payment links appear here for approval.</p>
           </div>
-        ) : (
-          commissions.map((c) => (
-            <div className="item-row" key={c.dbId || c.id}>
-              <div>
-                <b>{c.policyId}</b> · Broker <b>{c.brokerId}</b>
-                <div className="muted">{c.clientName} · {c.product} · AED {c.commissionAmount.toLocaleString()} ({c.rate}%)</div>
+        </div>
+      ) : (
+        <div className="admin-list">
+          {commissions.map((c) => {
+            const stClass = c.status === 'Paid' ? 'green' : c.status === 'Approved' ? 'blue' : 'amber';
+            return (
+              <div className="admin-card" key={c.dbId || c.id}>
+                <div className="admin-card-head">
+                  <div className="admin-card-title">
+                    <b>{c.product}</b>
+                    <small>{c.policyId} · Broker {c.brokerId}</small>
+                  </div>
+                  <div className="admin-card-right">
+                    <select
+                      className={`status-select ${stClass}`}
+                      value={c.status}
+                      onChange={(e) => updateCommissionStatus(c.dbId || c.id, e.target.value as any)}
+                    >
+                      <option>Pending</option>
+                      <option>Approved</option>
+                      <option>Paid</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="admin-card-meta">
+                  <div><span>Client</span><b>{c.clientName}</b></div>
+                  <div><span>Rate</span><b>{c.rate}%</b></div>
+                  <div><span>Commission</span><b>AED {c.commissionAmount.toLocaleString()}</b></div>
+                </div>
               </div>
-              <select
-                style={{ width: 'auto' }}
-                value={c.status}
-                onChange={(e) => updateCommissionStatus(c.dbId || c.id, e.target.value as any)}
-              >
-                <option>Pending</option>
-                <option>Approved</option>
-                <option>Paid</option>
-              </select>
-            </div>
-          ))
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -531,33 +575,43 @@ function SupportDeskPage() {
         </div>
       </div>
 
-      <div className="panel">
-        {tickets.length === 0 ? (
+      {tickets.length === 0 ? (
+        <div className="panel">
           <div className="empty-box">
             <div className="empty-box-icon"><LifeBuoy size={24} /></div>
             <b>No support tickets</b>
             <p>Customer enquiries and roadside requests appear here.</p>
           </div>
-        ) : (
-          tickets.map((t) => (
-            <div className="item-row" key={t.id}>
-              <div>
-                <b>{t.subject}</b> · <small className="muted">{t.category}</small>
-                <div className="muted">{t.message}</div>
+        </div>
+      ) : (
+        <div className="admin-list">
+          {tickets.map((t) => {
+            const stClass = t.status === 'Resolved' ? 'green' : 'amber';
+            return (
+              <div className="admin-card" key={t.id}>
+                <div className="admin-card-head">
+                  <div className="admin-card-title">
+                    <b>{t.subject}</b>
+                    <small>{t.category}</small>
+                  </div>
+                  <div className="admin-card-right">
+                    <select
+                      className={`status-select ${stClass}`}
+                      value={t.status}
+                      onChange={(e) => updateTicketStatus(t.id, e.target.value)}
+                    >
+                      <option>Open</option>
+                      <option>In Progress</option>
+                      <option>Resolved</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="admin-card-desc">{t.message}</div>
               </div>
-              <select
-                style={{ width: 'auto' }}
-                value={t.status}
-                onChange={(e) => updateTicketStatus(t.id, e.target.value)}
-              >
-                <option>Open</option>
-                <option>In Progress</option>
-                <option>Resolved</option>
-              </select>
-            </div>
-          ))
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -586,25 +640,42 @@ function CustomersAuditPage() {
         <input placeholder="Search customer name, email, or mobile..." value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <div className="panel">
-        <b>Registered Customers ({filtered.length})</b>
+      <div className="panel" style={{ marginBottom: 14 }}>
+        <div className="row-between" style={{ marginBottom: 10 }}>
+          <b>Registered Customers ({filtered.length})</b>
+        </div>
         {filtered.length === 0 ? (
           <p className="muted">No registered customers yet.</p>
         ) : (
-          filtered.map((u) => (
-            <div className="item-row" key={u.id}>
-              <div>
-                <b>{u.name}</b> · <small className="muted">{u.mobile}</small>
-                <div className="muted">{u.email} {u.emirate ? `· ${u.emirate}` : ''}</div>
+          <div className="admin-list">
+            {filtered.map((u) => (
+              <div className="admin-card" key={u.id}>
+                <div className="admin-card-head">
+                  <div className="admin-card-title">
+                    <b>{u.name}</b>
+                    <small>{u.mobile}</small>
+                  </div>
+                  <div className="admin-card-right">
+                    <span className={`badge ${u.verified ? 'green' : 'amber'}`}>{u.verified ? 'Verified' : 'Unverified'}</span>
+                  </div>
+                </div>
+                <div className="admin-card-meta">
+                  <div><span>Email</span><b>{u.email}</b></div>
+                  <div><span>Emirate</span><b>{u.emirate || 'UAE'}</b></div>
+                </div>
+                <div className="admin-card-foot">
+                  <small className="muted">ID: {u.id}</small>
+                  <button
+                    className={u.verified ? 'outline-btn' : 'primary'}
+                    style={{ padding: '6px 12px' }}
+                    onClick={() => toggleUserVerify(u.id, !u.verified)}
+                  >
+                    {u.verified ? 'Revoke Verification' : 'Verify Account'}
+                  </button>
+                </div>
               </div>
-              <button
-                className={u.verified ? 'outline-btn' : 'primary'}
-                onClick={() => toggleUserVerify(u.id, !u.verified)}
-              >
-                {u.verified ? 'Verified (Revoke)' : 'Verify Account'}
-              </button>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
 
