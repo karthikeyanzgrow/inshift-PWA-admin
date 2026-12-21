@@ -80,3 +80,28 @@ export interface AuditEvent {
   detail: string;
   created_at: string;
 }
+
+export interface BrokerSummary {
+  id: string;
+  name: string;
+  agency: string;
+  email?: string;
+  quotesCount: number;
+  policiesSold: number;
+  totalGwp: number;
+  totalCommission: number;
+  paidCommission: number;
+  status: 'Active' | 'Suspended';
+}
+
+export interface PaymentRecord {
+  id: string;
+  userId: string;
+  policyId?: string;
+  title?: string;
+  method?: string;
+  amount: string;
+  amountValue: number;
+  date: string;
+  status: string;
+}

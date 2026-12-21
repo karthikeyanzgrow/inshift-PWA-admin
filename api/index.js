@@ -99,6 +99,58 @@ export default async function handler(req, res) {
         supabase.from('audit_events').select('*').order('created_at', { ascending: false }).limit(50),
       ]);
 
+      const parsedPolicies = (policies || []).map((r) => ({ ...JSON.parse(r.data_json), userId: r.user_id }));
+      const parsedQuotes = (quotes || []).map((r) => ({ ...JSON.parse(r.data_json), status: r.status, brokerId: r.broker_id }));
+      const parsedCommissions = (commissions || []).map((r) => ({ ...JSON.parse(r.data_json), dbId: r.id, brokerId: r.broker_id }));
+
+      const brokerMap = new Map();
+      const ensureBroker = (bid, meta = {}) => {
+        if (!bid) return null;
+        if (!brokerMap.has(bid)) {
+          brokerMap.set(bid, {
+            id: bid,
+            name: meta.name || bid,
+            agency: meta.agency || 'Inshift Partner Brokerage',
+            email: meta.email || '',
+            quotesCount: 0,
+            policiesSold: 0,
+            totalGwp: 0,
+            totalCommission: 0,
+            paidCommission: 0,
+            status: 'Active',
+          });
+        } else {
+          const cur = brokerMap.get(bid);
+          if (meta.name && cur.name === bid) cur.name = meta.name;
+          if (meta.agency && cur.agency === 'Inshift Partner Brokerage') cur.agency = meta.agency;
+          if (meta.email && !cur.email) cur.email = meta.email;
+        }
+        return brokerMap.get(bid);
+      };
+
+      parsedQuotes.forEach((q) => {
+        const bRow = ensureBroker(q.brokerId, { name: q.brokerName, agency: q.brokerAgency, email: q.brokerEmail });
+        if (bRow) bRow.quotesCount += 1;
+      });
+      parsedCommissions.forEach((c) => {
+        const bRow = ensureBroker(c.brokerId, { name: c.brokerName, agency: c.brokerAgency });
+        if (bRow) {
+          bRow.policiesSold += 1;
+          bRow.totalGwp += Number(c.premiumAmount || 0);
+          bRow.totalCommission += Number(c.commissionAmount || 0);
+          if (c.status === 'Paid') bRow.paidCommission += Number(c.commissionAmount || 0);
+        }
+      });
+      parsedPolicies.forEach((p) => {
+        if (p.brokerId) {
+          const bRow = ensureBroker(p.brokerId);
+          if (bRow && bRow.policiesSold === 0) {
+            bRow.policiesSold += 1;
+            bRow.totalGwp += Number(p.premiumAmount || 0);
+          }
+        }
+      });
+
       return res.status(200).json({
         users: (users || []).map((u) => ({
           id: u.id,
@@ -109,12 +161,13 @@ export default async function handler(req, res) {
           verified: !!(u.email_verified && u.mobile_verified),
           createdAt: u.created_at,
         })),
-        policies: (policies || []).map((r) => ({ ...JSON.parse(r.data_json), userId: r.user_id })),
+        policies: parsedPolicies,
         claims: (claims || []).map((r) => ({ ...JSON.parse(r.data_json), userId: r.user_id })),
         payments: (payments || []).map((r) => ({ ...JSON.parse(r.data_json), userId: r.user_id })),
         tickets: (tickets || []).map((r) => ({ ...JSON.parse(r.data_json), userId: r.user_id })),
-        quotes: (quotes || []).map((r) => ({ ...JSON.parse(r.data_json), status: r.status, brokerId: r.broker_id })),
-        commissions: (commissions || []).map((r) => ({ ...JSON.parse(r.data_json), dbId: r.id, brokerId: r.broker_id })),
+        quotes: parsedQuotes,
+        commissions: parsedCommissions,
+        brokers: Array.from(brokerMap.values()),
         audits: audits || [],
       });
     }

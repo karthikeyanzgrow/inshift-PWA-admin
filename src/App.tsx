@@ -4,8 +4,10 @@ import {
   Activity,
   ArrowRight,
   BadgePercent,
+  Briefcase,
   CheckCircle2,
   ClipboardList,
+  CreditCard,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -562,6 +564,179 @@ function CommissionsAdminPage() {
   );
 }
 
+function BrokersAdminPage() {
+  const navigate = useNavigate();
+  const { brokers } = useAdmin();
+  const [search, setSearch] = useState('');
+
+  const filtered = brokers.filter((b) => {
+    const q = search.toLowerCase();
+    return !q || b.id.toLowerCase().includes(q) || b.name.toLowerCase().includes(q) || b.agency.toLowerCase().includes(q);
+  });
+
+  const totalBrokerGwp = brokers.reduce((sum, b) => sum + b.totalGwp, 0);
+  const totalBrokerComm = brokers.reduce((sum, b) => sum + b.totalCommission, 0);
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">PARTNER NETWORK</div>
+          <h1>Brokers Directory</h1>
+          <p>Active UAE brokers, quote volume, policies sold, and commission earnings.</p>
+        </div>
+        <button className="outline-btn" onClick={() => navigate('/commissions')}>
+          View Payouts <ArrowRight size={15} />
+        </button>
+      </div>
+
+      <div className="stat-grid">
+        <div className="stat-card">
+          <div className="stat-icon blue"><Briefcase /></div>
+          <span>Active Brokers</span>
+          <b>{brokers.length}</b>
+          <small>Generating quotes &amp; policies</small>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon amber"><Wallet /></div>
+          <span>Broker GWP</span>
+          <b>AED {totalBrokerGwp.toLocaleString()}</b>
+          <small>Total broker-sourced premium</small>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon purple"><BadgePercent /></div>
+          <span>Total Commissions</span>
+          <b>AED {totalBrokerComm.toLocaleString()}</b>
+          <small>Earned across all brokers</small>
+        </div>
+      </div>
+
+      <div className="searchbar">
+        <Search size={18} />
+        <input placeholder="Search broker ID, name, or agency..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="panel">
+          <div className="empty-box">
+            <div className="empty-box-icon"><Briefcase size={24} /></div>
+            <b>No brokers found</b>
+            <p>Brokers appear here as soon as they create client quotes or sell policies.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="admin-list">
+          {filtered.map((b) => (
+            <div className="admin-card" key={b.id}>
+              <div className="admin-card-head">
+                <div className="admin-card-title">
+                  <b>{b.name}</b>
+                  <small>{b.id} · {b.agency}</small>
+                </div>
+                <div className="admin-card-right">
+                  <span className={`badge ${b.status === 'Active' ? 'green' : 'red'}`}>{b.status}</span>
+                </div>
+              </div>
+              <div className="admin-card-meta">
+                <div><span>Quotes Sent</span><b>{b.quotesCount}</b></div>
+                <div><span>Policies Sold</span><b>{b.policiesSold}</b></div>
+                <div><span>Total GWP</span><b>AED {b.totalGwp.toLocaleString()}</b></div>
+                <div><span>Commission</span><b>AED {b.totalCommission.toLocaleString()}</b></div>
+                <div><span>Paid Out</span><b>AED {b.paidCommission.toLocaleString()}</b></div>
+                {b.email && <div><span>Email</span><b>{b.email}</b></div>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PaymentsAdminPage() {
+  const { payments } = useAdmin();
+  const [search, setSearch] = useState('');
+
+  const filtered = payments.filter((p) => {
+    const q = search.toLowerCase();
+    return !q || p.id.toLowerCase().includes(q) || (p.title || '').toLowerCase().includes(q) || (p.policyId || '').toLowerCase().includes(q);
+  });
+
+  const totalRevenue = payments.reduce((sum, p) => {
+    const n = Number(String(p.amountValue || p.amount || '0').replace(/[^\d.]/g, '')) || 0;
+    return sum + n;
+  }, 0);
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">FINANCE &amp; RECONCILIATION</div>
+          <h1>Payments &amp; Revenue</h1>
+          <p>All customer and broker-link checkout transactions across Inshift UAE.</p>
+        </div>
+      </div>
+
+      <div className="stat-grid">
+        <div className="stat-card">
+          <div className="stat-icon blue"><CreditCard /></div>
+          <span>Total Collected</span>
+          <b>AED {totalRevenue.toLocaleString()}</b>
+          <small>{payments.length} transactions</small>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon amber"><CheckCircle2 /></div>
+          <span>Paid Transactions</span>
+          <b>{payments.filter((p) => p.status === 'Paid' || p.status === 'Completed').length}</b>
+          <small>Verified settlements</small>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon purple"><Wallet /></div>
+          <span>Latest Payment</span>
+          <b>{payments[0]?.amount || 'AED 0'}</b>
+          <small>{payments[0]?.date || 'No transactions yet'}</small>
+        </div>
+      </div>
+
+      <div className="searchbar">
+        <Search size={18} />
+        <input placeholder="Search payment ID, policy, or title..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="panel">
+          <div className="empty-box">
+            <div className="empty-box-icon"><CreditCard size={24} /></div>
+            <b>No payment transactions yet</b>
+            <p>Completed policy checkouts appear here in real time.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="admin-list">
+          {filtered.map((p) => (
+            <div className="admin-card" key={p.id}>
+              <div className="admin-card-head">
+                <div className="admin-card-title">
+                  <b>{p.title || p.policyId || 'Policy Payment'}</b>
+                  <small>{p.id}</small>
+                </div>
+                <div className="admin-card-right">
+                  <span className="badge green">{p.status || 'Paid'}</span>
+                </div>
+              </div>
+              <div className="admin-card-meta">
+                <div><span>Amount</span><b>{p.amount}</b></div>
+                <div><span>Method</span><b>{p.method || 'Card / Apple Pay'}</b></div>
+                <div><span>Date</span><b>{p.date}</b></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function SupportDeskPage() {
   const { tickets, updateTicketStatus } = useAdmin();
 
@@ -780,7 +955,9 @@ function AdminShell() {
     ['/home', 'Dashboard', LayoutDashboard],
     ['/claims', 'Claims Workbench', CheckCircle2],
     ['/policies', 'All Policies', Shield],
-    ['/commissions', 'Brokers & Payouts', BadgePercent],
+    ['/brokers', 'Brokers Directory', Briefcase],
+    ['/commissions', 'Commission Payouts', BadgePercent],
+    ['/payments', 'Payments & Revenue', CreditCard],
     ['/support', 'Support Desk', LifeBuoy],
     ['/users', 'Customers & Audit', Users],
   ] as const;
@@ -859,7 +1036,9 @@ function AdminShell() {
             <Route path="/home" element={<DashboardPage />} />
             <Route path="/claims" element={<ClaimsWorkbenchPage />} />
             <Route path="/policies" element={<PoliciesAdminPage />} />
+            <Route path="/brokers" element={<BrokersAdminPage />} />
             <Route path="/commissions" element={<CommissionsAdminPage />} />
+            <Route path="/payments" element={<PaymentsAdminPage />} />
             <Route path="/support" element={<SupportDeskPage />} />
             <Route path="/users" element={<CustomersAuditPage />} />
             <Route path="/profile" element={<AdminProfilePage />} />
@@ -885,9 +1064,9 @@ function AdminShell() {
           <Shield size={19} />
           <span>Policies</span>
         </button>
-        <button className={isActive('/commissions') ? 'active' : ''} onClick={() => navigate('/commissions')}>
-          <BadgePercent size={19} />
-          <span>Payouts</span>
+        <button className={isActive('/brokers') ? 'active' : ''} onClick={() => navigate('/brokers')}>
+          <Briefcase size={19} />
+          <span>Brokers</span>
         </button>
         <button className={isActive('/users') ? 'active' : ''} onClick={() => navigate('/users')}>
           <Users size={19} />

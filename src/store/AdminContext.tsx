@@ -2,9 +2,11 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   AdminProfile,
   AuditEvent,
+  BrokerSummary,
   ClaimRecord,
   CommissionRecord,
   CustomerUser,
+  PaymentRecord,
   PolicyRecord,
   SupportTicket,
 } from '../types';
@@ -19,6 +21,8 @@ interface AdminState {
   policies: PolicyRecord[];
   claims: ClaimRecord[];
   commissions: CommissionRecord[];
+  brokers: BrokerSummary[];
+  payments: PaymentRecord[];
   tickets: SupportTicket[];
   audits: AuditEvent[];
 }
@@ -36,6 +40,8 @@ function loadInitial(): AdminState {
         policies: [],
         claims: [],
         commissions: [],
+        brokers: [],
+        payments: [],
         tickets: [],
         audits: [],
       };
@@ -51,6 +57,8 @@ function loadInitial(): AdminState {
     policies: [],
     claims: [],
     commissions: [],
+    brokers: [],
+    payments: [],
     tickets: [],
     audits: [],
   };
@@ -101,6 +109,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         policies: d.policies || [],
         claims: d.claims || [],
         commissions: d.commissions || [],
+        brokers: d.brokers || [],
+        payments: d.payments || [],
         tickets: d.tickets || [],
         audits: d.audits || [],
       }));
