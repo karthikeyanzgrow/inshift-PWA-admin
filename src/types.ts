@@ -3,6 +3,7 @@ export interface AdminProfile {
   name: string;
   email: string;
   department: string;
+  avatar?: string;
 }
 
 export interface CustomerUser {

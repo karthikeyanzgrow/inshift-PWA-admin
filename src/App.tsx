@@ -1,10 +1,11 @@
-import { FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   ArrowRight,
   BadgePercent,
   Briefcase,
+  Camera,
   CheckCircle2,
   ClipboardList,
   CreditCard,
@@ -949,10 +950,50 @@ function CustomersAuditPage() {
   );
 }
 
+function compressAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Read failed'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image'));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('Canvas unavailable'));
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function AdminProfilePage() {
   const navigate = useNavigate();
-  const { admin, policies, claims, commissions, logoutAdmin } = useAdmin();
+  const { admin, policies, claims, commissions, logoutAdmin, updateAdminAvatar, notify } = useAdmin();
   const initials = admin.name.trim().charAt(0).toUpperCase() || 'A';
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const onPickPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const avatar = await compressAvatar(file);
+      updateAdminAvatar(avatar);
+      notify('Profile picture updated.');
+    } catch {
+      notify('Could not process image. Try another photo.');
+    }
+  };
 
   return (
     <>
@@ -965,11 +1006,32 @@ function AdminProfilePage() {
       </div>
 
       <div className="profile-card">
-        <div className="avatar">{initials}</div>
+        <div className="avatar-upload-wrap" onClick={() => fileRef.current?.click()} title="Change profile picture">
+          <div className="avatar">
+            {admin.avatar ? <img className="avatar-img" src={admin.avatar} alt={admin.name} /> : initials}
+          </div>
+          <span className="avatar-cam-btn"><Camera size={12} /></span>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPickPhoto} />
+        </div>
         <div className="grow">
           <h2>{admin.name}</h2>
           <p>{admin.email} · {admin.department}</p>
-          <span className="status active">Approved Inshift Admin</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className="status active">Approved Inshift Admin</span>
+            {admin.avatar && (
+              <button
+                type="button"
+                className="text-btn"
+                style={{ fontSize: 11, color: '#b91c1c' }}
+                onClick={() => {
+                  updateAdminAvatar('');
+                  notify('Profile picture removed.');
+                }}
+              >
+                Remove photo
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1071,7 +1133,9 @@ function AdminShell() {
 
         <div className="sidebar-bottom">
           <div className="side-user">
-            <div className="avatar small-avatar">{initials}</div>
+            <div className="avatar small-avatar">
+              {admin.avatar ? <img className="avatar-img" src={admin.avatar} alt={admin.name} /> : initials}
+            </div>
             <div className="grow">
               <b>{admin.name}</b>
               <small>{admin.department}</small>
@@ -1093,7 +1157,7 @@ function AdminShell() {
           </div>
           <div className="top-actions">
             <button className="top-avatar" onClick={() => navigate('/profile')} title="My profile">
-              {initials}
+              {admin.avatar ? <img className="avatar-img" src={admin.avatar} alt={admin.name} /> : initials}
             </button>
           </div>
         </header>

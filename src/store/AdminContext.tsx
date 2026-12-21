@@ -69,6 +69,7 @@ interface AdminContextValue extends AdminState {
   notify: (msg: string) => void;
   loginAdmin: (p: { name: string; email: string; department?: string }) => void;
   logoutAdmin: () => void;
+  updateAdminAvatar: (avatar: string) => void;
   refreshOverview: () => Promise<void>;
   updateClaim: (id: string, patch: { status: ClaimRecord['status']; assignedTo?: string; adminNote?: string }) => Promise<void>;
   updatePolicyStatus: (id: string, status: string) => Promise<void>;
@@ -218,6 +219,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateAdminAvatar = (avatar: string) => {
+    setState((s) => ({ ...s, admin: { ...s.admin, avatar } }));
+  };
+
   return (
     <AdminContext.Provider
       value={{
@@ -226,6 +231,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         notify,
         loginAdmin,
         logoutAdmin,
+        updateAdminAvatar,
         refreshOverview,
         updateClaim,
         updatePolicyStatus,
