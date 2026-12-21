@@ -22,6 +22,38 @@ import {
 import { AdminProvider, useAdmin } from './store/AdminContext';
 import { ClaimRecord } from './types';
 
+const PHOTOS = {
+  dubai: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=85',
+  corporate: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85',
+  motor: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
+  health: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80',
+  travel: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=80',
+  home: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
+  support: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=85',
+  payments: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1200&q=85',
+  clients: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=85',
+};
+
+function policyPhoto(kind?: string, name?: string) {
+  const key = (kind || name || '').toLowerCase();
+  if (key.includes('health')) return PHOTOS.health;
+  if (key.includes('travel')) return PHOTOS.travel;
+  if (key.includes('home')) return PHOTOS.home;
+  return PHOTOS.motor;
+}
+
+function PageBanner({ img, title, subtitle }: { img: string; title: string; subtitle: string }) {
+  return (
+    <div className="page-banner-wrap">
+      <img className="page-banner" src={img} alt={title} loading="lazy" />
+      <div className="page-banner-overlay">
+        <b>{title}</b>
+        <small>{subtitle}</small>
+      </div>
+    </div>
+  );
+}
+
 function AdminAuth() {
   const { loginAdmin, notify } = useAdmin();
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -381,6 +413,12 @@ function ClaimsWorkbenchPage() {
         </div>
       </div>
 
+      <PageBanner
+        img={PHOTOS.support}
+        title="24/7 Claims & Adjuster Desk"
+        subtitle="Real-time settlement updates synced directly to customer policy cards."
+      />
+
       <div className="tabs">
         {(['All', 'Submitted', 'Under review', 'Assessment', 'Settled'] as const).map((f) => (
           <button key={f} className={`tab ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
@@ -392,7 +430,7 @@ function ClaimsWorkbenchPage() {
       {visible.length === 0 ? (
         <div className="panel">
           <div className="empty-box">
-            <div className="empty-box-icon"><CheckCircle2 size={24} /></div>
+            <img className="empty-photo" src={PHOTOS.support} alt="Claims Queue" loading="lazy" />
             <b>No claims in this queue</b>
             <p>Customer claims submitted in the Customer App appear here immediately.</p>
           </div>
@@ -449,6 +487,12 @@ function PoliciesAdminPage() {
         </div>
       </div>
 
+      <PageBanner
+        img={PHOTOS.dubai}
+        title="UAE Underwriting Portfolio"
+        subtitle="Manage Motor, Health, Travel, and Home policies across all Emirates."
+      />
+
       <div className="searchbar">
         <Search size={18} />
         <input placeholder="Search policy ID, holder name, or product..." value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -457,7 +501,7 @@ function PoliciesAdminPage() {
       {filtered.length === 0 ? (
         <div className="panel">
           <div className="empty-box">
-            <div className="empty-box-icon"><ClipboardList size={24} /></div>
+            <img className="empty-photo" src={PHOTOS.dubai} alt="Policies" loading="lazy" />
             <b>No policies found</b>
             <p>Policies purchased via the Customer or Broker portal appear here.</p>
           </div>
@@ -469,9 +513,12 @@ function PoliciesAdminPage() {
             return (
               <div className="admin-card" key={p.id}>
                 <div className="admin-card-head">
-                  <div className="admin-card-title">
-                    <b>{p.name}</b>
-                    <small>{p.id}</small>
+                  <div className="admin-card-title-row">
+                    <img className="policy-thumb" src={policyPhoto(p.kind, p.name)} alt={p.name} loading="lazy" />
+                    <div className="admin-card-title">
+                      <b>{p.name}</b>
+                      <small>{p.id}</small>
+                    </div>
                   </div>
                   <div className="admin-card-right">
                     <select
@@ -518,10 +565,16 @@ function CommissionsAdminPage() {
         </div>
       </div>
 
+      <PageBanner
+        img={PHOTOS.corporate}
+        title="Commission & Payout Governance"
+        subtitle="Approve earned broker payouts with real-time ledger synchronization."
+      />
+
       {commissions.length === 0 ? (
         <div className="panel">
           <div className="empty-box">
-            <div className="empty-box-icon"><BadgePercent size={24} /></div>
+            <img className="empty-photo" src={PHOTOS.corporate} alt="Commissions" loading="lazy" />
             <b>No broker commissions yet</b>
             <p>Commissions generated from broker payment links appear here for approval.</p>
           </div>
@@ -588,6 +641,12 @@ function BrokersAdminPage() {
           View Payouts <ArrowRight size={15} />
         </button>
       </div>
+
+      <PageBanner
+        img={PHOTOS.clients}
+        title="UAE Licensed Broker Network"
+        subtitle="Monitor partner quote conversion, gross written premium, and payouts."
+      />
 
       <div className="stat-grid">
         <div className="stat-card">
@@ -676,6 +735,12 @@ function PaymentsAdminPage() {
         </div>
       </div>
 
+      <PageBanner
+        img={PHOTOS.payments}
+        title="Digital Checkout & Revenue"
+        subtitle="Live UAE Dirham (AED) settlement records across all sales channels."
+      />
+
       <div className="stat-grid">
         <div className="stat-card">
           <div className="stat-icon blue"><CreditCard /></div>
@@ -749,10 +814,16 @@ function SupportDeskPage() {
         </div>
       </div>
 
+      <PageBanner
+        img={PHOTOS.support}
+        title="Customer Care & Roadside Dispatch"
+        subtitle="Track and resolve policyholder enquiries across all Emirates."
+      />
+
       {tickets.length === 0 ? (
         <div className="panel">
           <div className="empty-box">
-            <div className="empty-box-icon"><LifeBuoy size={24} /></div>
+            <img className="empty-photo" src={PHOTOS.support} alt="Support Desk" loading="lazy" />
             <b>No support tickets</b>
             <p>Customer enquiries and roadside requests appear here.</p>
           </div>
@@ -808,6 +879,12 @@ function CustomersAuditPage() {
           <p>Manage registered policyholders and inspect platform audit events.</p>
         </div>
       </div>
+
+      <PageBanner
+        img={PHOTOS.dubai}
+        title="Policyholder Directory & Audit Trail"
+        subtitle="Verify customer accounts and review real-time security events."
+      />
 
       <div className="searchbar">
         <Search size={18} />
